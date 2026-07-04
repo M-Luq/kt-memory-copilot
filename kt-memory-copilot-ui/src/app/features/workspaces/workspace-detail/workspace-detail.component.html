@@ -1,0 +1,132 @@
+<a class="back-link" routerLink="/">&larr; All workspaces</a>
+
+<div class="empty-state" *ngIf="loading">Loading workspace&hellip;</div>
+<p class="error-text" *ngIf="error">{{ error }}</p>
+
+<ng-container *ngIf="workspace as ws">
+  <div class="detail-header">
+    <div>
+      <h1>{{ ws.name }}</h1>
+      <p>{{ ws.description || 'No description yet.' }}</p>
+    </div>
+    <button class="btn btn-ghost btn-danger" (click)="deleteWorkspace()">Delete workspace</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab" [class.active]="activeTab === 'notes'" (click)="setTab('notes')">
+      Notes <span class="tab-count">{{ notes.length }}</span>
+    </button>
+    <button class="tab" [class.active]="activeTab === 'ask'" (click)="setTab('ask')">Ask Memory</button>
+    <button class="tab" [class.active]="activeTab === 'graph'" (click)="setTab('graph')">Knowledge Graph</button>
+  </div>
+
+  <!-- NOTES TAB -->
+  <section *ngIf="activeTab === 'notes'">
+    <div class="notes-toolbar">
+      <p class="hint">Every note you save here is also remembered by Cognee as part of this workspace's graph.</p>
+      <button class="btn btn-primary" (click)="showNoteForm ? cancelNoteForm() : openCreateForm()">
+        {{ showNoteForm ? 'Cancel' : '+ New note' }}
+      </button>
+    </div>
+
+    <div class="card note-form" *ngIf="showNoteForm">
+      <label>Title</label>
+      <input [(ngModel)]="noteTitle" placeholder="e.g. Why the checkout retries on 502s" />
+
+      <label>Source type</label>
+      <select [(ngModel)]="noteSourceType">
+        <option *ngFor="let type of sourceTypes" [value]="type">{{ type }}</option>
+      </select>
+
+      <label>Content</label>
+      <textarea [(ngModel)]="noteContent" rows="5" placeholder="Explain it like you're handing this off to a new teammate&hellip; (optional if you attach a file or link)"></textarea>
+
+      <ng-container *ngIf="!editingNoteId">
+        <label>Attach a file (image, PDF, or any doc) &ndash; optional</label>
+        <input type="file" (change)="onNoteFileSelected($event)" accept="image/*,.pdf,.doc,.docx,.txt,.md" />
+        <p class="hint" *ngIf="noteFileName">
+          {{ noteFileName }} <button class="btn btn-ghost" (click)="clearNoteFile()">Remove</button>
+        </p>
+
+        <label>Or a link &ndash; optional</label>
+        <input [(ngModel)]="noteLinkUrl" placeholder="https://wiki.example.com/runbook" />
+      </ng-container>
+
+      <div class="create-actions">
+        <button class="btn btn-primary" (click)="saveNote()" [disabled]="savingNote || !canSaveNote()">
+          <span class="spinner" *ngIf="savingNote"></span>
+          {{ editingNoteId ? 'Save changes' : 'Save & remember' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="notes.length === 0 && !showNoteForm">
+      No notes yet. Capture your first piece of tribal knowledge above.
+    </div>
+
+    <div class="note-list">
+      <div class="card note-card" *ngFor="let note of notes">
+        <div class="note-card-top">
+          <h3>{{ note.title }}</h3>
+          <div class="note-actions">
+            <button class="btn btn-ghost" (click)="openEditForm(note)">Edit</button>
+            <button class="btn btn-ghost btn-danger" (click)="deleteNote(note)">Delete</button>
+          </div>
+        </div>
+        <span class="badge">{{ note.sourceType }}</span>
+        <p class="note-content" *ngIf="note.content">{{ note.content }}</p>
+
+        <div class="note-attachment" *ngIf="note.attachmentType === 'IMAGE'">
+          <img [src]="attachmentUrl(note)" [alt]="note.attachmentOriginalFilename" class="note-attachment-image" />
+        </div>
+        <a class="note-attachment-link" *ngIf="note.attachmentType === 'PDF' || note.attachmentType === 'FILE'"
+           [href]="attachmentUrl(note)" target="_blank" rel="noopener">
+          📎 {{ note.attachmentOriginalFilename }}
+        </a>
+        <a class="note-attachment-link" *ngIf="note.attachmentType === 'LINK'"
+           [href]="note.linkUrl" target="_blank" rel="noopener">
+          🔗 {{ note.linkUrl }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK MEMORY TAB -->
+  <section *ngIf="activeTab === 'ask'">
+    <p class="hint">Ask a question and Cognee will answer using everything remembered in this workspace (GRAPH_COMPLETION recall).</p>
+
+    <div class="card chat-window">
+      <div class="chat-messages" *ngIf="messages.length > 0; else noMessages">
+        <div class="chat-bubble" *ngFor="let message of messages" [class.chat-bubble-user]="message.role === 'user'">
+          <span class="chat-role">{{ message.role === 'user' ? 'You' : 'Cognee' }}</span>
+          <p>{{ message.text }}</p>
+        </div>
+        <div class="chat-bubble" *ngIf="asking">
+          <span class="chat-role">Cognee</span>
+          <p><span class="spinner"></span> thinking&hellip;</p>
+        </div>
+      </div>
+      <ng-template #noMessages>
+        <div class="empty-state">Ask something like &ldquo;How did we fix the last checkout outage?&rdquo;</div>
+      </ng-template>
+
+      <div class="chat-input">
+        <input
+          [(ngModel)]="question"
+          placeholder="Ask this workspace's memory anything&hellip;"
+          (keyup.enter)="askMemory()"
+          [disabled]="asking" />
+        <button class="btn btn-primary" (click)="askMemory()" [disabled]="asking || !question.trim()">Ask</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KNOWLEDGE GRAPH TAB -->
+  <section *ngIf="activeTab === 'graph'">
+    <app-knowledge-graph
+      [workspaceId]="workspaceId"
+      [workspaceName]="ws.name"
+      [notes]="notes">
+    </app-knowledge-graph>
+  </section>
+</ng-container>

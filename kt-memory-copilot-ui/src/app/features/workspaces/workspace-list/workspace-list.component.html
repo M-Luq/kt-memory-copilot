@@ -1,0 +1,43 @@
+<div class="list-header">
+  <div>
+    <h1>Workspaces</h1>
+    <p>Each workspace keeps its own Cognee memory dataset &mdash; knowledge stays scoped to the team or project it belongs to.</p>
+  </div>
+  <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+    {{ showCreateForm ? 'Cancel' : '+ New workspace' }}
+  </button>
+</div>
+
+<div class="card create-card" *ngIf="showCreateForm">
+  <label>Name</label>
+  <input [(ngModel)]="newName" placeholder="e.g. Payments Platform" (keyup.enter)="createWorkspace()" />
+
+  <label>Description (optional)</label>
+  <textarea [(ngModel)]="newDescription" rows="2" placeholder="What is this workspace for?"></textarea>
+
+  <div class="create-actions">
+    <button class="btn btn-primary" (click)="createWorkspace()" [disabled]="creating || !newName.trim()">
+      <span class="spinner" *ngIf="creating"></span>
+      Create workspace
+    </button>
+  </div>
+</div>
+
+<p class="error-text" *ngIf="error">{{ error }}</p>
+
+<div class="empty-state" *ngIf="!loading && workspaces.length === 0 && !error">
+  No workspaces yet. Create one to start capturing KT notes.
+</div>
+
+<div class="workspace-grid" *ngIf="!loading">
+  <a class="card workspace-card" *ngFor="let workspace of workspaces" [routerLink]="['/workspaces', workspace.id]">
+    <div class="workspace-card-top">
+      <h3>{{ workspace.name }}</h3>
+      <button class="btn btn-ghost btn-danger" (click)="deleteWorkspace(workspace, $event)" title="Delete workspace">
+        &times;
+      </button>
+    </div>
+    <p>{{ workspace.description || 'No description yet.' }}</p>
+    <span class="badge">{{ workspace.status }}</span>
+  </a>
+</div>

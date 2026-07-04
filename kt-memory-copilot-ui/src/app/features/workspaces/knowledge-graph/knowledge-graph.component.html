@@ -1,0 +1,54 @@
+<div class="graph-toolbar">
+  <p class="graph-hint">Click a note to ask Cognee's graph what it's connected to.</p>
+  <button class="btn btn-primary" (click)="runImprove()" [disabled]="improving">
+    <span class="spinner" *ngIf="improving"></span>
+    Improve memory (memify)
+  </button>
+</div>
+
+<p class="improve-result" *ngIf="improveResult as r" [class.improve-error]="r.status === 'FAILED'">
+  <strong>{{ r.status === 'OK' ? 'Memory enriched.' : 'Improve failed.' }}</strong>
+  <span *ngIf="r.detail"> {{ r.detail }}</span>
+</p>
+
+<div class="graph-layout" *ngIf="notes.length > 0; else emptyGraph">
+  <svg class="graph-svg" viewBox="0 0 520 440">
+    <line *ngFor="let node of nodes"
+          [attr.x1]="centerX" [attr.y1]="centerY"
+          [attr.x2]="node.x" [attr.y2]="node.y"
+          class="graph-edge"></line>
+
+    <g class="center-node">
+      <circle [attr.cx]="centerX" [attr.cy]="centerY" r="26" fill="#1c2028" stroke="#7c9eff" stroke-width="2"></circle>
+      <text [attr.x]="centerX" [attr.y]="centerY + 4" text-anchor="middle" class="center-label">WS</text>
+    </g>
+
+    <g *ngFor="let node of nodes"
+       class="note-node"
+       [class.selected]="selectedNote?.id === node.note.id"
+       (click)="selectNote(node)">
+      <circle [attr.cx]="node.x" [attr.cy]="node.y" r="16" [attr.fill]="node.color"></circle>
+      <text [attr.x]="node.x" [attr.y]="node.y + 30" text-anchor="middle" class="node-label">
+        {{ node.note.title.length > 16 ? (node.note.title | slice:0:14) + '…' : node.note.title }}
+      </text>
+    </g>
+  </svg>
+
+  <div class="insight-panel card" *ngIf="selectedNote">
+    <div class="insight-header">
+      <h3>{{ selectedNote.title }}</h3>
+      <button class="btn btn-ghost" (click)="closePanel()">&times;</button>
+    </div>
+    <span class="badge">{{ selectedNote.sourceType }}</span>
+
+    <div class="insight-body">
+      <p *ngIf="exploring"><span class="spinner"></span> Asking Cognee&hellip;</p>
+      <p *ngIf="exploreError" class="error-text">{{ exploreError }}</p>
+      <p *ngIf="insight && !exploring">{{ insight }}</p>
+    </div>
+  </div>
+</div>
+
+<ng-template #emptyGraph>
+  <div class="empty-state">Add some KT notes to see the memory graph light up.</div>
+</ng-template>
